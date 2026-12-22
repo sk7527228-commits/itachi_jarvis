@@ -21,6 +21,11 @@ async function call(h, method, url, opts) {
 const box = "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU2Nzg5";
 let n = 0; const ok = (name, cond) => { assert(cond, name); console.log("ok " + ++n + " - " + name); };
 
+// Health: public, reveals nothing, so uptime checks need no token.
+ok("health answers without a token", (await call(handler, "GET", "/v1/health")).json?.ok === true);
+ok("health answers for the PC too", (await call(handler, "GET", "/v1/health", { token: PC })).status === 200);
+ok("health only answers GET", (await call(handler, "POST", "/v1/health", { token: PC })).status === 404);
+
 // Auth: nobody without a fingerprint of one of the two tokens.
 ok("no token is refused", (await call(handler, "GET", "/v1/snapshot")).status === 401);
 ok("a short token is refused", (await call(handler, "GET", "/v1/snapshot", { token: "nope" })).status === 401);

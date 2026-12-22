@@ -54,6 +54,8 @@ public static partial class When
             else day = today.AddDays(unit.StartsWith('w') || unit.StartsWith("haf") || unit.StartsWith("ह") ? 7 * n : n);
             Cut(r);
         }
+        else if (Word(rest, "next week|अगले हफ़्ते|अगले हफ्ते") is { Success: true } nw) { day = today.AddDays(7); Cut(nw); }
+        else if (Word(rest, "yesterday|बीता कल") is { Success: true } y) { day = today.AddDays(-1); Cut(y); }
         else if (Word(rest, "day after tomorrow|parso|परसों") is { Success: true } p) { day = today.AddDays(2); Cut(p); }
         else if (Word(rest, "tomorrow|tmrw|kal|कल") is { Success: true } k) { day = today.AddDays(1); Cut(k); }
         else if (Word(rest, "today|tonight|aaj|आज") is { Success: true } a) { day = today; Cut(a); }
@@ -139,6 +141,8 @@ public static class Router
         ("search", @"^(search|google|look up)( (on |in )?(?<where>youtube|google))?( for)?\s+(?<q>.+?)$|^(?<where>youtube|google) (par|pe|पर) (?<q>.+?) (search karo|dhundo|ढूंढो|सर्च करो)$|^(?<q>.+?) (search karo|dhundo|ढूंढो|सर्च करो)$"),
         ("app.open", @"^(please )?(open|launch|start|run|go to)( up)?( the| my)? (?<app>[\w+.#&' -]{2,40}?)( app| application| please)?[.!]*$|^(?<app>[\wऀ-ॿ+.#&' -]{2,40}?) (khol|kholo|khol do|chalu karo|open karo|open kar do|खोलो|खोल दो|चालू करो|ओपन करो|ओपन कर दो|open करो|open कर दो)[.!]*$"),
         ("knowledge", @"^(tell me about|who (is|was|are)|what (is|are|was)( an?| the)?|explain|define)\s+(?<topic>.+?)[?.!]*$|^(?<topic>.+?) (kaun (hai|the|tha|thi)|kya (hai|hota hai|hoti hai)|ke baare mein batao|ke bare me batao|कौन (है|थे|था|थी)|क्या (है|होता है|होती है)|के बारे में बताओ)[?.!।]*$"),
+        ("news", @"^(latest |today'?s |todays? )?(news|headlines?)( about (?<q>.+?))?[?.!]*$|^(aaj|आज) (ki|ka)? (khabar|khabre|news|खबर|खबरें|खबरों) ?(batao|bata|dikhao|दिखाओ|बताओ)?[?.!]*$|^(what'?s|what is) (happening|going on) (in the )?world\??$"),
+        ("pcinfo", @"^(how much (free )?(space|storage|disk space)( is)? (left|remaining|available)|free (space|storage)( on (the )?(?<drive>[a-z]) drive)?|disk space|storage info|pc info|system info|how much (ram|memory) (is )?(left|used|free))\??[.!]*$"),
     }).Select(r => (r.Item1, new Regex(r.Item2.Normalize(), O))).ToArray();
 
     static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
@@ -195,6 +199,27 @@ public static class Router
             if (name is "workspace" && Join.IsMatch(t)) return null; // two wishes; one of them must not be dropped
             return new(name, lang, slots);
         }
+        return Fuzzy(t, lang);
+    }
+
+    /// <summary>One mis-typed word for a distinctive command: "wether", "volum", "hlp". Only a single short word, and
+    /// only near a word nobody else uses, so a wrong guess stays unlikely. Anything else still goes to the deep path.</summary>
+    static Intent? Fuzzy(string t, string lang)
+    {
+        var w = t.TrimEnd('.', '!', '?', '।'); if (w.Length is < 3 or > 12 || w.Contains(' ') || !w.All(char.IsAsciiLetter)) return null;
+        foreach (var (word, name) in new (string, string)[] { ("volume", "volume"), ("weather", "weather"), ("time", "time"), ("help", "help"), ("stop", "stop"), ("settings", "settings.open"), ("status", "status"), ("agenda", "agenda"), ("news", "news"), ("mute", "volume") })
+        {
+            var d = Distance(w.ToLowerInvariant(), word);
+            if (d is > 0 and <= (word.Length >= 6 ? 2 : 1)) return new(name, lang, word == "mute" ? new() { ["dir"] = "mute" } : []);
+        }
         return null;
+    }
+
+    static int Distance(string a, string b)
+    {
+        if (a.Length == 0) return b.Length; if (b.Length == 0) return a.Length;
+        var prev = new int[b.Length + 1]; for (var j = 0; j <= b.Length; j++) prev[j] = j;
+        for (var i = 1; i <= a.Length; i++) { var cur = new int[b.Length + 1]; cur[0] = i; for (var j = 1; j <= b.Length; j++) cur[j] = Math.Min(Math.Min(prev[j] + 1, cur[j - 1] + 1), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1)); prev = cur; }
+        return prev[b.Length];
     }
 }

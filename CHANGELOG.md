@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org).
 - The deep path can now search the web itself (`web_search`, keyless DuckDuckGo) and read the results with `web_read`, so prices, scores and today's events are looked up instead of guessed.
 - Fast-path sums now convert units exactly: length, mass, time, data, volume, energy and temperature ("10 km to miles", "37°C to Fahrenheit", "1 GB in MB").
 - The phone node can be deployed on Vercel as well as Cloudflare, from the same `cloud/core.js`: `api/index.js` stores in Upstash Redis (or Vercel KV) and the page is served from `public/`. The Cloudflare worker keeps working unchanged.
+- It reads people better: one mis-typed word still lands ("wether", "volum", "hlp"); "midnight", "noon", "next week" and "yesterday" are understood; sums cover "20% off 500", "15% tip on 2000", "average of 4, 6, 8", "5 factorial", "square of 12"; conversions add speed, area and counts ("60 mph to km/h", "1 acre to sq m", "1 dozen to units").
+- New everyday commands: latest news ("latest news", "aaj ki khabar"), PC facts ("how much free space is left", "system info"), and a read-only `pc_info` tool for the deep path. "Good night" and "bye" end the day.
+- The cloud node has a public `GET /v1/health`. The phone page shows how many items are waiting to send, has a "Sync now" button, discards queued items one by one, and no longer double-sends on a double tap.
 
 ## 0.9.0, December 2026
 

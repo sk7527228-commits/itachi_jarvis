@@ -26,8 +26,9 @@ It is free and open source. You bring your own AI: an online service with your o
 
 ## What it does
 
-- **Talk or type** in English, Hindi or Hinglish. It can answer to its name, or stay silent until you press a key.
+- **Talk or type** in English, Hindi or Hinglish. It can answer to its name, or stay silent until you press a key. It reads you the way you talk: typos, "midnight", "20% off 500", "how much free space is left".
 - **Plans your day** around deadlines, and reminds you.
+- **Searches the web** for current facts, prices and scores, and converts units exactly.
 - **Researches and explains** with sources, pictures and a guided tour.
 - **Works your PC**: opens apps and files, controls media, and presses buttons in other windows when you ask.
 - **Asks first** before anything that can't be undone, keeps a record of every action, and has an emergency stop.

@@ -65,6 +65,8 @@ public sealed partial class Assistant
             }
             case "keys": { var combo = Combo(i); if (combo.Length == 0) return null; var f = Desk.Working(); var app = f == null ? "" : Desk.Name(f); return Plain(await Act("input.act", new { app, keys = combo }, $"Press {combo} in {app}", text, x => k.Hands.Keys(combo, f?.Handle ?? 0, x), g, c: c)); }
             case "weather": return await Weather(i["place"], g, c);
+            case "news": return await News(i["q"], g, c);
+            case "pcinfo": return new(L(g, "Here is your PC.", "Aapka PC.", "आपका पीसी।"), new("knowledge", [new Headline("Your PC"), new Notice(PcInfo.Report(), "quiet")], null, 14), g);
             case "city": { var p = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(i["place"]!); k.Settings.Set("city", p, Origin.Owner); return Say($"Got it, {p}.", $"Theek hai, {p}.", $"ठीक है, {p}।"); }
             case "window": return await Window(i, text, g, c);
             case "screenshot":
@@ -241,6 +243,16 @@ public sealed partial class Assistant
         if (w.Days.Length > 1) facts.Add(new("Tomorrow", $"{w.Days[1].Min:0}° to {w.Days[1].Max:0}°, {Sky.Words(w.Days[1].Code)}, rain {w.Days[1].Rain}%")); facts.Add(new("Humidity", $"{w.Humidity}%"));
         return new(L(g, $"{w.Temp:0} degrees and {Sky.Words(w.Code)} in {w.Place}, up to {t.Max:0} today.{rain}", $"{w.Place} mein abhi {w.Temp:0} degree hai, aaj max {t.Max:0}.{rain}", $"{w.Place} में अभी {w.Temp:0} डिग्री है, आज अधिकतम {t.Max:0}।{rain}"),
             new("knowledge", [new Headline($"{w.Temp:0}°, {Sky.Words(w.Code)}", w.Place), new Facts([.. facts])], "Weather data by Open-Meteo.com", 16), g);
+    }
+
+    async Task<Reply> News(string? q, string g, CancellationToken c)
+    {
+        q = string.IsNullOrWhiteSpace(q) ? "top stories" : q;
+        k.Core("open", "Checking the news");
+        var items = (await Feeds.News(q, c)).Take(6).ToArray();
+        if (items.Length == 0) return new(L(g, $"I couldn't find any recent news about “{q}”.", $"“{q}” par abhi koi khabar nahi mili.", $"“{q}” पर अभी कोई खबर नहीं मिली।"), null, g, Ok: false);
+        var facts = items.Select(n => new FactItem(n.At.ToString("d MMM", CultureInfo.InvariantCulture), $"{n.Title} — {n.Source}")).ToArray();
+        return new(string.Join(" ", items.Take(2).Select(n => n.Title + ".")), new("knowledge", [new Headline("Latest news", q), new Facts(facts)], "Google News", 18), g);
     }
 
     // ---------------------------------------------------------------- timers and reminders

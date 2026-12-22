@@ -33,9 +33,9 @@ async function body(request) {
 
 /** Answers one /v1/* request. Throws only when the store itself fails; callers turn that into a 500. */
 export async function handleApi(request, { store, pcHash, phoneHash, waiting = WAITING }) {
-  const path = new URL(request.url).pathname;
+  const path = new URL(request.url).pathname, m = request.method;
+  if (path === "/v1/health" && m === "GET") return json({ ok: true }); // reveals nothing, so no token needed
   const me = await who(request, { pcHash, phoneHash }); if (!me) return json({ error: "Not allowed." }, 401);
-  const m = request.method;
   if (path === "/v1/snapshot" && m === "GET") {
     const r = await store.getSnapshot(); return r ? json(r) : json({ error: "Nothing yet." }, 404);
   }

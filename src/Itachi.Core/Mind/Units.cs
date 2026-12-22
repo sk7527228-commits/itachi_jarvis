@@ -10,7 +10,7 @@ namespace Itachi.Core.Mind;
 /// </summary>
 public static partial class Units
 {
-    [GeneratedRegex(@"^(?:convert|change|please)?\s*(?<n>\d+(?:\.\d+)?)\s*(?<from>[a-z°]+(?:\s[a-z]+)?)\s*(?:to|into|in|me|mein|ko|में|को)\s+(?<to>[a-z°]+(?:\s[a-z]+)?)\s*(?:please)?[?.!।]*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:convert|change|please)?\s*(?<n>\d+(?:\.\d+)?)\s*(?<from>[a-z°]+(?:/[a-z°]+)?(?:\s[a-z]+)?)\s*(?:to|into|in|me|mein|ko|में|को)\s+(?<to>[a-z°]+(?:/[a-z°]+)?(?:\s[a-z]+)?)\s*(?:please)?[?.!।]*$", RegexOptions.IgnoreCase)]
     private static partial Regex Pattern();
 
     /// <summary>(dimension, how many base units one of these is). Base: metre, gram, second, byte, litre, joule.</summary>
@@ -64,6 +64,25 @@ public static partial class Units
         ["cal"] = ("energy", 4.184), ["calorie"] = ("energy", 4.184), ["calories"] = ("energy", 4.184),
         ["kcal"] = ("energy", 4184), ["kilocalorie"] = ("energy", 4184), ["kilocalories"] = ("energy", 4184),
         ["kwh"] = ("energy", 3_600_000), ["kilowatt hour"] = ("energy", 3_600_000), ["kilowatt hours"] = ("energy", 3_600_000),
+        // Speed, in metres per second.
+        ["mph"] = ("speed", 0.44704), ["miles per hour"] = ("speed", 0.44704), ["mile per hour"] = ("speed", 0.44704),
+        ["kph"] = ("speed", 1.0 / 3.6), ["km/h"] = ("speed", 1.0 / 3.6), ["kilometers per hour"] = ("speed", 1.0 / 3.6), ["kilometres per hour"] = ("speed", 1.0 / 3.6),
+        ["m/s"] = ("speed", 1), ["mps"] = ("speed", 1), ["metres per second"] = ("speed", 1), ["meters per second"] = ("speed", 1),
+        ["knot"] = ("speed", 0.514444), ["knots"] = ("speed", 0.514444),
+        ["ft/s"] = ("speed", 0.3048), ["feet per second"] = ("speed", 0.3048), ["foot per second"] = ("speed", 0.3048),
+        // Area, in square metres.
+        ["sq m"] = ("area", 1), ["sqm"] = ("area", 1), ["square metre"] = ("area", 1), ["square metres"] = ("area", 1), ["square meter"] = ("area", 1), ["square meters"] = ("area", 1),
+        ["sq ft"] = ("area", 0.09290304), ["sqft"] = ("area", 0.09290304), ["square foot"] = ("area", 0.09290304), ["square feet"] = ("area", 0.09290304),
+        ["sq yd"] = ("area", 0.83612736), ["square yard"] = ("area", 0.83612736), ["square yards"] = ("area", 0.83612736),
+        ["acre"] = ("area", 4046.8564224), ["acres"] = ("area", 4046.8564224),
+        ["hectare"] = ("area", 10000), ["hectares"] = ("area", 10000),
+        ["sq km"] = ("area", 1_000_000),
+        // Counts, in single things.
+        ["unit"] = ("count", 1), ["units"] = ("count", 1), ["item"] = ("count", 1), ["items"] = ("count", 1),
+        ["pair"] = ("count", 2), ["pairs"] = ("count", 2),
+        ["dozen"] = ("count", 12), ["dozens"] = ("count", 12),
+        ["score"] = ("count", 20), ["scores"] = ("count", 20),
+        ["gross"] = ("count", 144),
     };
 
     static string Key(string s) => Regex.Replace(s.Trim().ToLowerInvariant(), @"\s+", " ").TrimEnd('.').Replace("°", "").Trim();
