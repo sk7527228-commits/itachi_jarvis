@@ -120,6 +120,7 @@ public static partial class Sums
     {
         var t = Asked().Replace(text.Trim(), ""); var asked = t.Length != text.Trim().Length; var cut = Tail().Match(t); if (cut.Success && cut.Value.Trim().Length > 0 && cut.Value.Any(char.IsLetter) || cut.Value.Contains('=')) asked = true; t = Tail().Replace(t, "", 1); t = Regex.Replace(t, @"(?<=\d),(?=\d{2,3}(\D|$))", "");
         var off = Regex.IsMatch(t, @"percent off|% off", RegexOptions.IgnoreCase); if (off) return null;
+        if (Units.Read(t) is { } unit) return unit; // "10 km to miles" is a conversion, not arithmetic
         t = Of().Replace(t, "(${a}/100*${b})"); t = Ka().Replace(t, "(${a}/100*${b})"); var words = false;
         foreach (var (w, s) in new[] { (@"\bmultiplied by\b|\btimes\b|\binto\b|\bguna\b|×|(?<=\d)\s*x\s*(?=\d)", "*"), (@"\bdivided by\b|\bover\b|÷", "/"), (@"\bplus\b|\bjama\b", "+"), (@"\bminus\b|−|–", "-"), (@"\bto the power( of)?\b|\*\*", "^"), (@"\bsquared\b", "^2"), (@"\bcubed\b", "^3"), (@"\bsquare root of\b", "√") }) { var n = Regex.Replace(t, w, s, RegexOptions.IgnoreCase); words |= n != t; t = n; }
         t = t.Trim(); if (t.Length is 0 or > 120 || !Regex.IsMatch(t, @"^[\d\s.+\-*/()^√]+$") || !t.Any(char.IsDigit)) return null;
