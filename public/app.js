@@ -19,7 +19,8 @@ function draw() {
   $("next").replaceChildren(...(s?.next ?? []).filter(t => !done.has(t.id)).map(t => { const li = el("li", null, t.late ? "late" : ""); li.append(el("span", t.title), el("small", t.when)); li.append(finished(t.id, t.title)); return li; }));
   $("issues").replaceChildren(...(s?.issues?.length ? [el("h2", "Needs attention"), ...s.issues.map(i => { const p = el("p", i.what + " "); p.append(el("span", i.do ?? "", "warn")); return p; })] : []));
   const wait = queue.concat(get("sent", []).filter(x => x.at > (s?.at ?? 0)));
-  $("waiting").replaceChildren(...(wait.length ? [el("h2", "Waiting for your PC"), ...wait.map(q => el("p", q.kind === "done" ? `Done: ${q.title}` : q.text))] : []));
+  const queued = new Set(queue.map(q => q.id));
+  $("waiting").replaceChildren(...(wait.length ? [el("h2", "Waiting for your PC"), ...wait.map(q => { const p = el("p", q.kind === "done" ? `Done: ${q.title}` : q.text); if (queued.has(q.id)) { const b = el("button", "Discard"); b.type = "button"; b.onclick = () => { put("queue", queue.filter(x => x.id !== q.id)); draw(); }; p.append(b); } return p; })] : []));
 }
 
 async function add(item) { put("queue", [...get("queue", []), { ...item, id: crypto.randomUUID(), at: Date.now() }]); draw(); await sync(); }
@@ -39,6 +40,8 @@ async function sync() {
   busy = false; draw();
 }
 
-$("say").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (!t) return; $("text").value = ""; add({ kind: document.querySelector("[name=kind]:checked").value, text: t }); };
+let adding = false;
+$("say").onsubmit = async e => { e.preventDefault(); if (adding) return; const t = $("text").value.trim(); if (!t) return; adding = true; $("text").value = ""; try { await add({ kind: document.querySelector("[name=kind]:checked").value, text: t }); } finally { adding = false; } };
+$("syncnow").onclick = () => sync();
 addEventListener("online", sync); document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); }); setInterval(() => { if (!document.hidden) sync(); }, 60000);
 draw(); sync(); navigator.serviceWorker?.register("sw.js");

@@ -115,10 +115,36 @@ public static partial class Sums
     [GeneratedRegex(@"(?<a>\d+(?:\.\d+)?)\s*(?:%|percent|per cent)\s*(?:of|off?)\s*(?<b>\d+(?:\.\d+)?)", RegexOptions.IgnoreCase)] private static partial Regex Of();
     [GeneratedRegex(@"(?<b>\d+(?:\.\d+)?)\s*(?:ka|का)\s*(?<a>\d+(?:\.\d+)?)\s*(?:%|percent|प्रतिशत|परसेंट)", RegexOptions.IgnoreCase)] private static partial Regex Ka();
 
+    [GeneratedRegex(@"^(?<a>\d+(?:\.\d+)?)\s*(?:%|percent|per cent)\s*off\s*(?<b>\d+(?:\.\d+)?)$", RegexOptions.IgnoreCase)] private static partial Regex Off();
+    [GeneratedRegex(@"^(?<a>\d+(?:\.\d+)?)\s*(?:%|percent|per cent)\s*tip\s*(?:on|for)\s*(?<b>\d+(?:\.\d+)?)$", RegexOptions.IgnoreCase)] private static partial Regex Tip();
+    [GeneratedRegex(@"^(?:average|mean) of\s+(?<nums>[\d.,\s]+)$", RegexOptions.IgnoreCase)] private static partial Regex Average();
+    [GeneratedRegex(@"^(?<n>\d{1,2})\s*factorial$", RegexOptions.IgnoreCase)] private static partial Regex Fact();
+    [GeneratedRegex(@"^(?<w>square|cube) of\s*(?<n>\d+(?:\.\d+)?)$", RegexOptions.IgnoreCase)] private static partial Regex PowerOf();
+    [GeneratedRegex(@"^(?<w>double|triple|half) of\s*(?<n>\d+(?:\.\d+)?)$", RegexOptions.IgnoreCase)] private static partial Regex TimesOf();
+
+    /// <summary>Whole-sentence sums a person says out loud, worked out exactly. Null when it isn't one of these.</summary>
+    static (string Shown, double Value)? Special(string t)
+    {
+        double N(Match m, string g) => double.Parse(m.Groups[g].Value, CultureInfo.InvariantCulture);
+        if (Off().Match(t) is { Success: true } o) { var v = N(o, "b") - N(o, "a") / 100 * N(o, "b"); return ($"{o.Groups["a"].Value}% off {o.Groups["b"].Value} = {Say(v)}", Math.Round(v, 10)); }
+        if (Tip().Match(t) is { Success: true } p) { var v = N(p, "a") / 100 * N(p, "b"); return ($"{p.Groups["a"].Value}% tip on {p.Groups["b"].Value} = {Say(v)}", Math.Round(v, 10)); }
+        if (Average().Match(t) is { Success: true } av)
+        {
+            var nums = av.Groups["nums"].Value.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries).Select(x => double.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : (double?)null).OfType<double>().ToArray();
+            if (nums.Length < 2) return null; var v = nums.Average();
+            return ($"average of {string.Join(", ", nums.Select(n => n.ToString(CultureInfo.InvariantCulture)))} = {Say(v)}", Math.Round(v, 10));
+        }
+        if (Fact().Match(t) is { Success: true } f && int.TryParse(f.Groups["n"].Value, out var k) && k <= 20) { var v = 1.0; for (var i = 2; i <= k; i++) v *= i; return ($"{k}! = {Say(v)}", v); }
+        if (PowerOf().Match(t) is { Success: true } pw) { var n = N(pw, "n"); var w = pw.Groups["w"].Value.ToLowerInvariant(); var v = w == "square" ? n * n : n * n * n; return ($"{w} of {pw.Groups["n"].Value} = {Say(v)}", Math.Round(v, 10)); }
+        if (TimesOf().Match(t) is { Success: true } tm) { var n = N(tm, "n"); var w = tm.Groups["w"].Value.ToLowerInvariant(); var v = w == "double" ? 2 * n : w == "triple" ? 3 * n : n / 2; return ($"{w} of {tm.Groups["n"].Value} = {Say(v)}", Math.Round(v, 10)); }
+        return null;
+    }
+
     /// <returns>The sum as understood and its value, or null if the sentence isn't purely a sum.</returns>
     public static (string Shown, double Value)? Read(string text)
     {
         var t = Asked().Replace(text.Trim(), ""); var asked = t.Length != text.Trim().Length; var cut = Tail().Match(t); if (cut.Success && cut.Value.Trim().Length > 0 && cut.Value.Any(char.IsLetter) || cut.Value.Contains('=')) asked = true; t = Tail().Replace(t, "", 1); t = Regex.Replace(t, @"(?<=\d),(?=\d{2,3}(\D|$))", "");
+        if (Special(t) is { } sp) return sp; // percent off, tip, average, factorial, "square of 12", "double of 12"
         var off = Regex.IsMatch(t, @"percent off|% off", RegexOptions.IgnoreCase); if (off) return null;
         if (Units.Read(t) is { } unit) return unit; // "10 km to miles" is a conversion, not arithmetic
         t = Of().Replace(t, "(${a}/100*${b})"); t = Ka().Replace(t, "(${a}/100*${b})"); var words = false;
