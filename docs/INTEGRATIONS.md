@@ -41,6 +41,10 @@ https://github.com/settings/personal-access-tokens, new fine-grained token, publ
 
 ## Your phone (about 15 minutes, once)
 
+The node is the same on either host: the page in `public/` and the API in `cloud/core.js`. Only the store underneath differs. Either way the contents are encrypted before they leave the PC and the phone, and the node only ever sees fingerprints of the two tokens.
+
+### On Cloudflare
+
 You need a free Cloudflare account and [Node.js](https://nodejs.org). In a terminal:
 
 ```powershell
@@ -62,6 +66,20 @@ Put the address it prints into Settings, Connections, Phone. ITACHI shows two va
 npx wrangler secret put PC_HASH
 npx wrangler secret put PHONE_HASH
 ```
+
+### On Vercel
+
+You need a [Vercel](https://vercel.com) account and a free [Upstash Redis](https://upstash.com) database (its REST URL and token go into the project settings as `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`; `KV_REST_API_URL` / `KV_REST_API_TOKEN` work too). Then:
+
+```powershell
+cd <ITACHI>
+npx vercel link
+npx vercel env add PC_HASH production
+npx vercel env add PHONE_HASH production
+npx vercel deploy --prod
+```
+
+Put the address it prints into Settings, Connections, Phone, and scan the QR code as above. The page is served from `public/` and the API from `api/index.js`.
 
 Scan the code with the phone's camera, then use "Add to Home screen". The code is the key, so don't show it on stream.
 
